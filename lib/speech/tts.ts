@@ -45,7 +45,10 @@ export function chunkText(text: string, max = 200): string[] {
     const s = raw.trim();
     if (!s) continue;
     if (s.length > max) {
-      if (current) chunks.push(current), (current = "");
+      if (current) {
+        chunks.push(current);
+        current = "";
+      }
       // break overly long sentences at commas / spaces
       let rest = s;
       while (rest.length > max) {

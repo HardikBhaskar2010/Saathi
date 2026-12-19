@@ -1,0 +1,43 @@
+# 06 — Hand-over: live URL, go-live steps, demo and test scripts
+
+**Public URL:** https://saathi-swart-eight.vercel.app
+Auto-deploys on every push to `main` of github.com/HardikBhaskar2010/Saathi.
+**Right now it runs `MOCK_AI=1`:** every photo gets a canned heart-diagram "sample answer".
+
+## Go live with real AI
+1. Vercel → project `saathi` → Settings → Environment Variables: add `ANTHROPIC_API_KEY` (Production).
+2. In the same place, **delete `MOCK_AI`**.
+3. Redeploy: push any commit, or run `vercel deploy --prod`.
+4. Locally: put `ANTHROPIC_API_KEY=...` in `.env.local` and **remove the `MOCK_AI=1` line**, or local runs will stay on mock.
+5. Before the demo, run all images in `/samples` in en, hi and mr. Time each run (target under 10 s), and check that `blurry`, `dark` and `non-study` give retake guidance. Log every prompt change as v2, v3… in `05-ai-dev-log.md`.
+
+## Android test script (one step per must-pass item)
+| # | Checklist item | Do this on the phone (Chrome, mobile data) | Pass if |
+|---|---|---|---|
+| 1 | Public URL opens | Open the URL above | Home loads, with two big buttons |
+| 2 | Diagram explained under 10 s | Explain → Take photo → photograph an NCERT heart diagram | Spoken explanation starts within about 10 s and the labels are right |
+| 3 | Hindi and Marathi | Switch the language to हिन्दी, then मराठी, on the same page | The text re-explains in that language; you hear a voice, or a "no voice" notice appears |
+| 4 | Voice follow-up | Tap "Ask a question", say "What is on the left side?" | The answer is spoken and shown in the thread |
+| 5 | Captions 60 s+ | Live captions → Start, then talk for more than 60 s with pauses | Captions keep flowing after silences; Save as notes downloads a .txt |
+| 6 | Blurry photo | Take a deliberately shaky or close-up photo | You hear "Retake the photo" with one concrete instruction |
+| 7 | TalkBack | Turn on TalkBack and do steps 2 and 4 by swiping and double-tapping | Every button is announced with its name; focus lands on the result heading. **Watch for TalkBack and Saathi's voice talking over each other.** If that's bad, add an "auto-read" setting |
+
+Marathi voice missing? Settings → System → Languages → Text-to-speech → Google → install voice data → Marathi.
+
+## 5-line demo script (pitch video)
+1. A blindfolded student holds a Class 10 science book open at the heart diagram: "Priya is blind, and her Braille book left this out."
+2. Tap **Explain a page**, take the photo; Saathi says "Looking at your page…" and explains the heart in **Marathi**.
+3. Tap **Ask a question**: "डाव्या बाजूला काय आहे?" ("What is on the left side?"); Saathi answers by voice.
+4. Show a blurry photo; Saathi says how to hold the phone. Then the **Live captions** screen in high contrast while a teacher talks.
+5. End card: "Saathi: every diagram explained, in your language." Then the URL and QR code.
+
+## Tested so far
+See the Testing log in `05-ai-dev-log.md`. All of it was in Chromium (the desktop browser pane, including a 320 px viewport) and with Lighthouse, in mock mode. No real AI run and no Android device tests yet.
+
+## Known limitations (for the PDF)
+- Speech quality depends on the voices installed on the device. Marathi falls back to a Hindi voice, or to text only.
+- Voice input and captions work in Chrome and Edge only (Web Speech API), not Firefox. Some Safari versions are partial.
+- The rate limit is in memory for each server instance: fine for a demo, not for scale.
+- The AI can misread a diagram. Saathi says so and never invents labels it can't see, but it is a supplement to Braille and tactile material, not a replacement.
+- The images in `/samples` are synthetic stand-ins; use real NCERT photos for the demo.
+- Stretch S3 (Quick summary vs Explain like a tutor) shipped as a setting. S1 (Quiz) and S2 (Save notes for explanations) were not built.

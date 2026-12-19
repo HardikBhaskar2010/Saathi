@@ -1,0 +1,42 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { ExplainResult } from "../schema";
+import { systemPrompt } from "./prompts";
+import { ProviderError, userText, type Explainer } from "./provider";
+
+const client = new Anthropic({ maxRetries: 1, timeout: 55_000 });
+const MODEL = process.env.CLAUDE_MODEL || "claude-sonnet-5-5";
+
+export const claude: Explainer = {
+  async explain(req) {
+    try {
+      const response = await client.messages.parse({
+        model: MODEL,
+        max_tokens: 4000,
+        system: systemPrompt(req.lang, req.detail),
+        // low effort keeps the answer under the 10 s demo target
+        output_config: { effort: "low", format: zodOutputFormat(ExplainResult) },
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "image", source: { type: "base64", media_type: "image/jpeg", data: req.image } },
+              { type: "text", text: userText(req) },
+            ],
+          },
+        ],
+      });
+      if (response.stop_reason === "refusal" || !response.parsed_output) {
+        throw new ProviderError(500, `no usable output (${response.stop_reason})`);
+      }
+      return response.parsed_output;
+    } catch (error) {
+      if (error instanceof ProviderError) throw error;
+      if (error instanceof Anthropic.RateLimitError) throw new ProviderError(429, "rate limited");
+      if (error instanceof Anthropic.APIError) {
+        throw new ProviderError(error.status === 529 ? 503 : 500, `claude ${error.status}`);
+      }
+      throw new ProviderError(500, "claude request failed");
+    }
+  },
+};

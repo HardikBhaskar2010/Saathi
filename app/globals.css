@@ -1,0 +1,91 @@
+@import "tailwindcss";
+
+/* Blackboard ink on chalk paper, turmeric for the one primary action. */
+:root {
+  --scale: 1;
+  --paper: #eef2ee;
+  --surface: #ffffff;
+  --ink: #14281f;
+  --muted: #3f5148;
+  --line: #9fb0a6;
+  --accent: #e9a81b;
+  --accent-ink: #14281f;
+  --board: #1f4d3a;
+  --board-ink: #ffffff;
+  --focus: #0b57d0;
+  --danger: #9b1c1c;
+}
+
+html[data-contrast="high"] {
+  --paper: #000000;
+  --surface: #000000;
+  --ink: #ffe600;
+  --muted: #ffffff;
+  --line: #ffe600;
+  --accent: #ffe600;
+  --accent-ink: #000000;
+  --board: #000000;
+  --board-ink: #ffe600;
+  --focus: #ffffff;
+  --danger: #ff8a8a;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-board: var(--board);
+  --color-board-ink: var(--board-ink);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-mukta), system-ui, sans-serif;
+}
+
+html {
+  /* 18px base, scaled by the text-size setting */
+  font-size: calc(112.5% * var(--scale));
+  background: var(--paper);
+  color: var(--ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  min-height: 100dvh;
+}
+
+:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 3px;
+}
+
+html[data-contrast="high"] .board {
+  border: 3px solid var(--ink);
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -10rem;
+  z-index: 50;
+  background: var(--accent);
+  color: var(--accent-ink);
+  padding: 0.75rem 1rem;
+  font-weight: 800;
+}
+.skip-link:focus {
+  top: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

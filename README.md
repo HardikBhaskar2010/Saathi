@@ -8,8 +8,8 @@ Specs, research and the AI & Development Log are in [`specs/`](specs/).
 
 ```bash
 npm install
-# put ANTHROPIC_API_KEY=... in .env.local (never commit it)
+# copy .env.example to .env.local and set OPENROUTER_API_KEY (or AI_PROVIDER=groq + GROQ_API_KEY); never commit it
 npm run dev
 ```
 
-Optional env: `AI_PROVIDER=gemini` with `GEMINI_API_KEY` for the free-tier fallback; `CLAUDE_MODEL` to override the default `claude-sonnet-5-5`.
+See `.env.example` for all variables (provider, model override, `MOCK_AI=1` for canned answers).

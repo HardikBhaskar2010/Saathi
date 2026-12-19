@@ -16,12 +16,8 @@ export class ProviderError extends Error {
 
 export async function getExplainer(): Promise<Explainer> {
   if (process.env.MOCK_AI === "1") return (await import("./mock")).mock;
-  if (process.env.AI_PROVIDER === "gemini") {
-    if (!process.env.GEMINI_API_KEY) throw new ProviderError(503, "GEMINI_API_KEY not set", "no_key");
-    return (await import("./gemini")).gemini;
-  }
-  if (!process.env.ANTHROPIC_API_KEY) throw new ProviderError(503, "ANTHROPIC_API_KEY not set", "no_key");
-  return (await import("./claude")).claude;
+  const name = process.env.AI_PROVIDER === "groq" ? "groq" : "openrouter";
+  return (await import("./openai-compatible")).openAICompatible(name);
 }
 
 /** The user-turn text: the follow-up question with recent history, or the first-look instruction. */

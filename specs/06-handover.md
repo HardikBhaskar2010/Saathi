@@ -4,11 +4,20 @@
 Auto-deploys on every push to `main` of github.com/HardikBhaskar2010/Saathi.
 **Right now it runs `MOCK_AI=1`:** every photo gets a canned heart-diagram "sample answer".
 
-## Go live with real AI
-1. Vercel → project `saathi` → Settings → Environment Variables: add `ANTHROPIC_API_KEY` (Production).
+## Go live with real AI (OpenRouter or Groq)
+1. Vercel → project `saathi` → Settings → Environment Variables (Production):
+   - OpenRouter (default): add `OPENROUTER_API_KEY`. Optionally set `AI_PROVIDER=openrouter` and `AI_MODEL`.
+   - Or Groq: add `AI_PROVIDER=groq` and `GROQ_API_KEY`.
 2. In the same place, **delete `MOCK_AI`**.
 3. Redeploy: push any commit, or run `vercel deploy --prod`.
-4. Locally: put `ANTHROPIC_API_KEY=...` in `.env.local` and **remove the `MOCK_AI=1` line**, or local runs will stay on mock.
+4. Locally: put the same vars in `.env.local` and **remove the `MOCK_AI=1` line**, or local runs will stay on mock.
+
+### Model choice and trade-offs (checked against the live model lists, 19 Dec 2026)
+| Provider | Default model | Why | Trade-off |
+|---|---|---|---|
+| OpenRouter | `google/gemini-3.5-flash-lite` | Vision, strong Hindi/Marathi Devanagari, supports strict JSON schema; about $0.30 in / $2.50 out per million tokens (a few paise per photo) | Needs a few dollars of OpenRouter credit |
+| OpenRouter (free) | `google/gemma-4-31b-it:free` (set `AI_MODEL`) | Zero cost, vision, JSON mode | Rate-limited (429s show "Saathi is busy"); weaker Marathi; no strict schema, so it relies on the zod check and one repair retry |
+| Groq | `qwen/qwen3.8-27b` | Very fast; the model Groq's vision docs use now (Llama 4 Scout was deprecated 17 Jul 2026) | Free tier is rate-limited; Devanagari quality unverified; may reject `json_schema` (the code falls back to JSON mode) and may emit `<think>` blocks (stripped before parsing) |
 5. Before the demo, run all images in `/samples` in en, hi and mr. Time each run (target under 10 s), and check that `blurry`, `dark` and `non-study` give retake guidance. Log every prompt change as v2, v3… in `05-ai-dev-log.md`.
 
 ## Android test script (one step per must-pass item)
@@ -40,4 +49,5 @@ See the Testing log in `05-ai-dev-log.md`. All of it was in Chromium (the deskto
 - The rate limit is in memory for each server instance: fine for a demo, not for scale.
 - The AI can misread a diagram. Saathi says so and never invents labels it can't see, but it is a supplement to Braille and tactile material, not a replacement.
 - The images in `/samples` are synthetic stand-ins; use real NCERT photos for the demo.
+- The AI provider is OpenRouter or Groq (OpenAI-compatible API). Model availability changes often, so recheck the defaults before the demo.
 - Stretch S3 (Quick summary vs Explain like a tutor) shipped as a setting. S1 (Quiz) and S2 (Save notes for explanations) were not built.

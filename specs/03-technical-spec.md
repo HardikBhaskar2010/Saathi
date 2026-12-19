@@ -6,14 +6,14 @@
 |---|---|---|
 | Framework | **Next.js (App Router) + TypeScript** | One repo for the UI and the server route that hides the API key; one-click Vercel deploy |
 | Styling | **Tailwind CSS** | Fast; easy high-contrast and text-size themes via CSS variables |
-| Vision + explanation | **Multimodal LLM behind one server route**, provider set by env var: `AI_PROVIDER=claude` (default; model `claude-sonnet-5-5`) or `gemini` (free-tier fallback) | The key never reaches the browser. We can switch providers if a key or quota fails on the day |
+| Vision + explanation | **Multimodal LLM behind one server route**, through one OpenAI-compatible client: `AI_PROVIDER=openrouter` (default; `google/gemini-3.5-flash-lite`) or `groq` (`qwen/qwen3.8-27b`), with the model overridable by `AI_MODEL`. Structured output via `response_format` json_schema, falling back to json_object, then zod validation with one repair retry | The key never reaches the browser. OpenRouter and Groq give a student team cheap or free access, and either one can be swapped in on the day if a key or quota fails. (Changed from Claude on 19 Dec: see the AI log) |
 | Text-to-speech | **Browser `speechSynthesis`** (free); optional cloud TTS fallback (stretch S5) | Works offline-ish and costs nothing |
 | Speech-to-text | **Browser `webkitSpeechRecognition` / `SpeechRecognition`** (Chrome/Edge/Android Chrome) | Live captions and voice questions for free; supports `en-IN`, `hi-IN`, `mr-IN` |
 | Image prep | Client-side canvas resize to ≤ 1600 px on the long edge, JPEG quality 0.85 | Faster uploads, fewer tokens, under request-size limits |
 | Hosting | **Vercel** (free) | The public HTTPS link is required by the rules; camera and mic need HTTPS |
 | State | React state + `localStorage` (settings, saved notes) | No database needed |
 
-> Before writing AI code, the build session **must load the `claude-api` skill** (and check the Claude docs) for the exact current SDK usage, model ID and image-input format. Don't write API code from memory.
+> Model IDs must be checked against the provider's live model list (OpenRouter `/api/v1/models`, Groq docs), not written from memory.
 
 ## 2. Architecture
 
@@ -23,7 +23,7 @@
   ├─ POST /api/explain {image, lang, mode, history[]} ──► [Next.js route handler]
   │                                                       ├─ validates input (zod), size cap
   │                                                       ├─ builds system prompt (lang, mode)
-  │                                                       ├─ calls LLM (Claude | Gemini)
+  │                                                       ├─ calls LLM (OpenRouter | Groq)
   │                                                       └─ returns JSON {quality, summary, explanation, ...}
   ├─ speechSynthesis.speak(summary + explanation) in lang voice
   ├─ SpeechRecognition (lang) → question text → POST /api/explain {image, question, history}
@@ -40,8 +40,8 @@ app/
   api/explain/route.ts  # POST: vision explanation + follow-ups
 lib/
   ai/provider.ts        # interface Explainer { explain(req): Promise<ExplainResult> }
-  ai/claude.ts          # Claude implementation
-  ai/gemini.ts          # Gemini implementation
+  ai/openai-compatible.ts  # OpenRouter / Groq chat-completions client
+  ai/mock.ts            # MOCK_AI=1 canned answers
   ai/prompts.ts         # system prompts per language/mode
   speech/tts.ts         # voice loading, lang matching, speak/pause/resume/cancel, chunking
   speech/stt.ts         # recognition wrapper: start/stop, auto-restart, interim/final
@@ -124,7 +124,12 @@ The model must return **strict JSON**. Use the provider's structured-output or J
 - Test with Lighthouse Accessibility (target ≥ 95), axe DevTools and a real screen reader.
 
 ## 7. Security, privacy and limits
-- Keep API keys only in server env (`ANTHROPIC_API_KEY`, `GEMINI_API_KEY`) and set them in the Vercel dashboard. **Never commit `.env*`**; add it to `.gitignore`.
+- Keep API keys only in server env and set them in the Vercel dashboard. **Never commit `.env*`** (it's in `.gitignore`; only `.env.example` is tracked). Server env vars:
+  - `AI_PROVIDER`: `openrouter` (default) or `groq`
+  - `OPENROUTER_API_KEY` or `GROQ_API_KEY`: secret, server only, never `NEXT_PUBLIC_`
+  - `AI_MODEL`: optional model override
+  - `APP_URL`: optional; sent to OpenRouter as `HTTP-Referer` (with `X-Title: Saathi`)
+  - `MOCK_AI=1`: canned answers for building and demoing without a key
 - Server-side caps: image ≤ 5 MB, history ≤ 6 turns, question ≤ 500 characters, and a simple per-IP rate limit (in-memory token bucket; fine for a demo).
 - Don't store images. Add a privacy line in the footer: "Photos are sent to an AI service to be described and are not saved by Saathi."
 

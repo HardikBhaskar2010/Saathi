@@ -5,7 +5,7 @@ Auto-deploys on every push to `main` of github.com/HardikBhaskar2010/Saathi.
 **Right now it runs `MOCK_AI=1`:** every photo gets a canned heart-diagram "sample answer".
 
 ## Go live with real AI (OpenRouter or Groq)
-**Free option (recommended for the team): Groq.** Create a free key at console.groq.com (no card), set `GROQ_API_KEY` (plus `AI_PROVIDER=groq` if an OpenRouter key is also set). On 19 Dec, OpenRouter's free vision models returned 429/503 on every try, and its paid models need credit.
+**Free option (in use, tested 19 Dec): Groq.** Free limits for `qwen/qwen3.8-27b`: 100 requests/day and 8000 tokens/min (about 2 photos/min), so **save the daily quota for the demo**. Create a free key at console.groq.com (no card), set `GROQ_API_KEY` (plus `AI_PROVIDER=groq` if an OpenRouter key is also set). On 19 Dec, OpenRouter's free vision models returned 429/503 on every try, and its paid models need credit.
 
 1. Vercel → project `saathi` → Settings → Environment Variables (Production):
    - OpenRouter (default): add `OPENROUTER_API_KEY`. Optionally set `AI_PROVIDER=openrouter` and `AI_MODEL`.

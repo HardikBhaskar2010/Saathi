@@ -7,10 +7,11 @@ import { ProviderError, userText, type Explainer } from "./provider";
 
 type Name = "openrouter" | "groq";
 
-const CONFIG: Record<Name, { baseUrl: string; keyVar: string; defaultModel: string }> = {
+const CONFIG: Record<Name, { baseUrl: string; keyVar: string; defaultModel: string; maxTokens: number }> = {
   // Defaults checked against each provider's live model list on 19 Dec 2026 (see specs/06-handover.md).
-  openrouter: { baseUrl: "https://openrouter.ai/api/v1", keyVar: "OPENROUTER_API_KEY", defaultModel: "google/gemini-3.5-flash-lite" },
-  groq: { baseUrl: "https://api.groq.com/openai/v1", keyVar: "GROQ_API_KEY", defaultModel: "qwen/qwen3.8-27b" },
+  openrouter: { baseUrl: "https://openrouter.ai/api/v1", keyVar: "OPENROUTER_API_KEY", defaultModel: "google/gemini-3.5-flash-lite", maxTokens: 6000 },
+  groq: { baseUrl: "https://api.groq.com/openai/v1", keyVar: "GROQ_API_KEY", defaultModel: "qwen/qwen3.8-27b", maxTokens: 3000 },
+  // Groq free tier: 8000 tokens/min and max_tokens counts toward it, so keep it modest (about 2 photos/min).
 };
 
 // strict-mode friendly: zod already sets required + additionalProperties:false; drop the $schema key some providers reject
@@ -40,7 +41,7 @@ export function openAICompatible(name: Name): Explainer {
       },
       body: JSON.stringify({
         model,
-        max_tokens: 6000,
+        max_tokens: cfg.maxTokens,
         temperature: 0.2,
         response_format:
           format === "json_schema"
@@ -66,15 +67,25 @@ export function openAICompatible(name: Name): Explainer {
     async explain(req) {
       let format: Format = "json_schema";
       let nudge: string | undefined;
-      // Up to 3 attempts: schema unsupported → JSON mode; invalid JSON → one repair retry.
-      for (let attempt = 0; attempt < 3; attempt++) {
+      let waited = false;
+      // Up to 4 attempts: rate limit → wait once; schema unsupported → JSON mode; invalid JSON → one repair retry.
+      for (let attempt = 0; attempt < 4; attempt++) {
         let res: Response;
         try {
           res = await call(req, format, nudge);
         } catch {
           throw new ProviderError(500, `${name} request failed or timed out`);
         }
-        if (res.status === 429) throw new ProviderError(429, `${name} rate limited`);
+        if (res.status === 429) {
+          // Free tiers reset per minute: wait once if the provider says it's soon, else report "busy".
+          const after = Number(res.headers.get("retry-after"));
+          if (!waited && after > 0 && after <= 20) {
+            waited = true;
+            await new Promise((r) => setTimeout(r, after * 1000));
+            continue;
+          }
+          throw new ProviderError(429, `${name} rate limited`);
+        }
         if (res.status === 401 || res.status === 403) throw new ProviderError(503, `${name} rejected the key`, "no_key");
         if (res.status === 402) throw new ProviderError(503, `${name} account has no credit`, "no_credit");
         if (!res.ok) {

@@ -14,12 +14,16 @@ export default function CaptionsPage() {
   const [note, setNote] = useState("");
   const [supported, setSupported] = useState(true);
   const stopRef = useRef<(() => void) | null>(null);
-  const endRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- feature detection needs window
   useEffect(() => setSupported(sttSupported()), []);
   useEffect(() => () => stopRef.current?.(), []);
-  useEffect(() => endRef.current?.scrollIntoView({ block: "end" }), [lines, interim]);
+  // keep the newest caption in view without scrolling the whole page
+  useEffect(() => {
+    const box = boxRef.current;
+    if (box) box.scrollTop = box.scrollHeight;
+  }, [lines, interim]);
 
   const stop = () => {
     stopRef.current?.();
@@ -112,6 +116,7 @@ export default function CaptionsPage() {
 
           {/* Captions are visual; screen-reader users get the start/stop announcements, not every word. */}
           <div
+            ref={boxRef}
             lang={settings.lang}
             className="board mt-6 h-[60dvh] overflow-y-auto rounded-3xl bg-board p-6 text-board-ink"
             role="log"
@@ -126,7 +131,6 @@ export default function CaptionsPage() {
               ))}
               {interim && <p className="opacity-70">{interim}</p>}
             </div>
-            <div ref={endRef} />
           </div>
         </>
       )}

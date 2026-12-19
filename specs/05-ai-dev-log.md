@@ -21,6 +21,8 @@ Fill this in as you work. Judges want to see that **you** directed the AI: what 
 | 19 Dec 13:00 | Dev | Claude Code (Opus 5.5) | "Build without the API key for now" | `MOCK_AI=1` mode with canned sample answers in all three languages; `/api/explain` returns a clear "AI key not configured" error when no key is set | Lets us build and test the UI and speech before the key arrives. The production URL currently runs with `MOCK_AI=1`; **remove it once `ANTHROPIC_API_KEY` is set in Vercel** |
 | 19 Dec 13:00 | Dev | Claude Code (Opus 5.5) | Visual design | Blackboard-green and turmeric palette (Indian classroom and notebook covers); Mukta font for Latin + Devanagari; huge tap targets; yellow-on-black high-contrast mode | Rejected a generic cream/terracotta look; one bold element (the turmeric "Explain" button), everything else quiet |
 | 19 Dec 13:30 | Dev | Claude Code (Opus 5.5) | M2: Hindi and Marathi + `web-design-guidelines` review | Prompts per language (English exam terms kept in brackets), all UI strings in en/hi/mr, `<html lang>` switching, voice picker with Marathi→Hindi voice fallback and a help link, switching language re-explains the page; review fixed: border contrast raised to 3.5:1, sticky controls no longer hide focused items, translated skip link, confirm before clearing captions, input labels and autocomplete, hover states | Contrast measured: body text 13.7:1, secondary text 7.5:1, high-contrast mode 16.6:1. The first visit picks Hindi or Marathi automatically if the browser language is set to it |
+| 19 Dec 14:00 | Dev | Claude Code (Opus 5.5) | M3: voice follow-ups + live captions | Tap-to-talk question button (stops Saathi's voice first so it doesn't transcribe itself) plus a text box; history of the last 6 turns sent with the same image; captions page with continuous recognition, grey interim text, auto-restart when Chrome stops after silence, Pause, Clear (with confirm) and Save as .txt | Captions don't announce every word to screen readers (that would talk over the teacher); only start and stop are announced |
+| 19 Dec 14:30 | Dev | Claude Code (Opus 5.5) | M4: accessibility pass + break-ui | Single polite live region, focus moves to the result heading and then to each answer, Space/R/Q/? shortcuts with a help dialog, text size up to 150%, yellow-on-black mode, 45 s client timeout, friendly errors in all 3 languages (no key, no internet, too large, not a picture, mic blocked, no voice) | Found and fixed: speech buttons overflowed at 320 px with 150% Marathi text (now they wrap, and the bar is only sticky at normal size); captions auto-scroll was moving the whole page. **Lighthouse Accessibility: 100 / 100 / 100** (home, explain, captions; mobile, live URL) |
 
 ## Prompt-engineering iterations (the strongest evidence for "Use of AI")
 Record each change to the Saathi system prompt: version, what went wrong, and what you changed.
@@ -32,4 +34,11 @@ Record each change to the Saathi system prompt: version, what went wrong, and wh
 ## Testing log
 | Test | Device / browser | Language | Result | Fix |
 |---|---|---|---|---|
-| | | | | |
+| Public URL loads (/, /explain, /captions) | Vercel prod, curl | — | 200 OK | — |
+| Upload → explanation shown, focus on heading | Desktop Chromium (Claude browser pane), live URL, MOCK_AI | en | Pass | — |
+| Explain + typed follow-up, focus moves to answer | Chromium at 320×700, 150% text, high contrast | mr | Pass | Speech buttons overflowed → made them wrap |
+| No API key configured | Chromium, local | mr | Clear message in Marathi, no crash | — |
+| Microphone blocked | Chromium (mic blocked) | mr | Friendly "allow the microphone or type instead" message | — |
+| Lighthouse Accessibility | Lighthouse mobile, live URL | en | 100 on all 3 pages | — |
+| Real AI explanation (heart, leaf, eye, graph, text, maths, blurry, dark, non-study) | — | en/hi/mr | **Pending API key** | — |
+| Android Chrome: camera, TTS en/hi/mr, STT, TalkBack | — | all | **Pending: needs a real phone** | — |

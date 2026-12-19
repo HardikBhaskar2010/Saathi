@@ -30,7 +30,10 @@ async function callExplain(body: object, onBusy: () => void): Promise<ExplainRes
       continue;
     }
     if (res.status === 413) throw new Error("too_large");
-    if (!res.ok) throw new Error("provider");
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error === "no_key" ? "no_key" : "provider");
+    }
     return res.json();
   }
 }
@@ -75,7 +78,7 @@ export default function ExplainPage() {
   const say = useCallback((text: string) => speaker.speak(text, lang, rate), [lang, rate]);
 
   const errorText = (code: string) =>
-    code === "network" ? t.errNetwork : code === "too_large" ? t.errTooLarge : code === "image" ? t.errImage : t.errProvider;
+    code === "network" ? t.errNetwork : code === "too_large" ? t.errTooLarge : code === "image" ? t.errImage : code === "no_key" ? t.errNoKey : t.errProvider;
 
   const explain = useCallback(
     async (img: string, forLang: Lang) => {

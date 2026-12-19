@@ -48,7 +48,8 @@ export async function POST(request: Request) {
     return json(await explainer.explain(parsed.data));
   } catch (error) {
     const status = error instanceof ProviderError ? error.status : 500;
+    const code = error instanceof ProviderError ? (status === 429 ? "busy" : error.code) : "provider";
     console.error("explain failed:", error instanceof Error ? error.message : "unknown");
-    return json({ error: status === 429 ? "busy" : "provider" }, status);
+    return json({ error: code, ...(code === "no_key" && { message: "AI key not configured" }) }, status);
   }
 }

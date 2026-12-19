@@ -319,14 +319,14 @@ export default function ExplainPage() {
           <div className="flex gap-4">
             {preview && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={preview} alt="" className="hidden size-24 shrink-0 rounded-xl border-2 border-line object-cover sm:block" />
+              <img src={preview} alt="" width={96} height={96} className="hidden size-24 shrink-0 rounded-xl border-2 border-line object-cover sm:block" />
             )}
             <h2 id="result-h" ref={resultHeading} tabIndex={-1} className="text-3xl leading-tight font-extrabold">
               {result.quality.ok ? result.title : t.retake}
             </h2>
           </div>
 
-          <div className="sticky top-0 z-10 -mx-5 mt-4 grid grid-cols-3 gap-2 bg-paper px-5 py-3" role="group" aria-label={t.speed}>
+          <div className="sticky top-0 z-10 -mx-5 mt-4 grid grid-cols-3 gap-2 bg-paper px-5 py-3" role="group" aria-label={t.speechControls}>
             <button type="button" className={btn} onClick={() => speaker.toggle()} aria-keyshortcuts="Space">
               {speech === "speaking" ? t.pause : t.resume}
             </button>
@@ -425,6 +425,8 @@ export default function ExplainPage() {
                   </label>
                   <input
                     id="question"
+                    name="question"
+                    autoComplete="off"
                     value={question}
                     onChange={(e) => setQuestion(e.target.value)}
                     maxLength={500}

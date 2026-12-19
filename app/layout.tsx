@@ -28,9 +28,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script dangerouslySetInnerHTML={{ __html: boot }} />
       </head>
       <body>
-        <a href="#main" className="skip-link">
-          Skip to main content
-        </a>
         <AppProvider>{children}</AppProvider>
       </body>
     </html>

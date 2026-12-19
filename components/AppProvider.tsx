@@ -40,6 +40,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const saved = JSON.parse(localStorage.getItem(KEY) ?? "null");
       // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration from localStorage
       if (saved) setSettings({ ...DEFAULTS, ...saved });
+      else {
+        const guess = navigator.languages.find((l) => /^(hi|mr)\b/i.test(l))?.slice(0, 2) as Lang | undefined;
+        if (guess) setSettings({ ...DEFAULTS, lang: guess });
+      }
     } catch {
       /* ignore corrupt settings */
     }
@@ -73,6 +77,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AppContext.Provider value={{ settings, update, t: STRINGS[settings.lang], announce }}>
+      <a href="#main" className="skip-link">
+        {STRINGS[settings.lang].skipLink}
+      </a>
       {children}
       <div aria-live="polite" aria-atomic="true" className="sr-only">
         {message}

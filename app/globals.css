@@ -7,7 +7,7 @@
   --surface: #ffffff;
   --ink: #14281f;
   --muted: #3f5148;
-  --line: #9fb0a6;
+  --line: #6f8379;
   --accent: #e9a81b;
   --accent-ink: #14281f;
   --board: #1f4d3a;
@@ -17,6 +17,7 @@
 }
 
 html[data-contrast="high"] {
+  color-scheme: dark;
   --paper: #000000;
   --surface: #000000;
   --ink: #ffe600;
@@ -45,6 +46,10 @@ html[data-contrast="high"] {
 }
 
 html {
+  /* keep focused elements clear of the sticky speech controls */
+  scroll-padding-top: 6rem;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   /* 18px base, scaled by the text-size setting */
   font-size: calc(112.5% * var(--scale));
   background: var(--paper);
@@ -64,6 +69,30 @@ body {
 
 html[data-contrast="high"] .board {
   border: 3px solid var(--ink);
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+button:not(:disabled),
+a,
+summary,
+label:has(input) {
+  transition: filter 120ms ease, transform 120ms ease;
+}
+button:not(:disabled):hover,
+a:hover,
+summary:hover,
+label:has(input):hover {
+  filter: brightness(0.94);
+}
+html[data-contrast="high"] button:not(:disabled):hover,
+html[data-contrast="high"] a:hover {
+  filter: none;
+  text-decoration: underline;
 }
 
 .skip-link {

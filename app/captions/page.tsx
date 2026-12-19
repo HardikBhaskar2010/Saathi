@@ -97,7 +97,11 @@ export default function CaptionsPage() {
             >
               {running ? t.captionsPause : t.captionsStart}
             </button>
-            <button type="button" className={btn} onClick={() => { setLines([]); setInterim(""); }} disabled={!lines.length && !interim}>
+            <button type="button" className={btn} onClick={() => {
+                if (lines.length && !window.confirm(t.captionsConfirmClear)) return;
+                setLines([]);
+                setInterim("");
+              }} disabled={!lines.length && !interim}>
               {t.captionsClear}
             </button>
             <button type="button" className={`${btn} sm:col-span-2`} onClick={save} disabled={!lines.length}>

@@ -4,7 +4,8 @@ import { ExplainResult } from "../schema";
 import { systemPrompt } from "./prompts";
 import { ProviderError, userText, type Explainer } from "./provider";
 
-const client = new Anthropic({ maxRetries: 1, timeout: 55_000 });
+// one 50 s attempt fits inside the route's 60 s maxDuration and the client's 58 s timeout
+const client = new Anthropic({ maxRetries: 0, timeout: 50_000 });
 const MODEL = process.env.CLAUDE_MODEL || "claude-sonnet-5-5";
 
 export const claude: Explainer = {

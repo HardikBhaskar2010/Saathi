@@ -37,7 +37,7 @@ export default function CaptionsPage() {
     setNote("");
     setRunning(true);
     announce(t.captionsOn);
-    stopRef.current = listen({
+    const session = listen({
       lang: settings.lang,
       continuous: true,
       onText: (text, isFinal) => {
@@ -54,11 +54,14 @@ export default function CaptionsPage() {
         }
       },
       onStop: () => {
+        // an older session ending after a language switch must not clobber the new one
+        if (stopRef.current !== session) return;
         stopRef.current = null;
         setRunning(false);
         setInterim("");
       },
     });
+    stopRef.current = session;
   };
 
   // Restart in the new language if it changes while captions are running.

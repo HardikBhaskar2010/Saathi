@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { STRINGS, type Strings } from "@/lib/i18n";
-import type { Lang } from "@/lib/schema";
+import { LANGS, type Lang } from "@/lib/schema";
 
 export interface Settings {
   lang: Lang;
@@ -39,7 +39,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) ?? "null");
       // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration from localStorage
-      if (saved) setSettings({ ...DEFAULTS, ...saved });
+      if (saved && LANGS.includes(saved.lang)) setSettings({ ...DEFAULTS, ...saved });
       else {
         const guess = navigator.languages.find((l) => /^(hi|mr)\b/i.test(l))?.slice(0, 2) as Lang | undefined;
         if (guess) setSettings({ ...DEFAULTS, lang: guess });

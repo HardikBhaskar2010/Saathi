@@ -20,7 +20,7 @@ async function callExplain(body: object, onBusy: () => void): Promise<ExplainRes
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(45_000), // slow network: fail with a clear message instead of spinning forever
+        signal: AbortSignal.timeout(58_000), // slow network: fail with a clear message instead of spinning forever
       });
     } catch {
       throw new Error("network");
@@ -33,7 +33,7 @@ async function callExplain(body: object, onBusy: () => void): Promise<ExplainRes
     if (res.status === 413) throw new Error("too_large");
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      throw new Error(data.error === "no_key" ? "no_key" : "provider");
+      throw new Error(data.error === "no_key" || data.error === "busy" ? data.error : "provider");
     }
     return res.json();
   }
@@ -50,6 +50,8 @@ export default function ExplainPage() {
   const answerRef = useRef<HTMLLIElement>(null);
   const stopListening = useRef<(() => void) | null>(null);
   const helpRef = useRef<HTMLDialogElement>(null);
+  // bumps on every new photo / language / question so late responses are dropped
+  const requestId = useRef(0);
 
   const [image, setImage] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -67,7 +69,14 @@ export default function ExplainPage() {
   const [voiceMatch, setVoiceMatch] = useState<"exact" | "hindi" | "none">("exact");
 
   useEffect(() => speaker.subscribe(setSpeech), []);
-  useEffect(() => () => speaker.stop(), []);
+  useEffect(
+    () => () => {
+      speaker.stop();
+      requestId.current++;
+      stopListening.current?.();
+    },
+    [],
+  );
   useEffect(() => {
     // voices load asynchronously; re-check shortly after mount and when the language changes
     const check = () => setVoiceMatch(pickVoice(lang).match);
@@ -79,10 +88,11 @@ export default function ExplainPage() {
   const say = useCallback((text: string) => speaker.speak(text, lang, rate), [lang, rate]);
 
   const errorText = (code: string) =>
-    code === "network" ? t.errNetwork : code === "too_large" ? t.errTooLarge : code === "image" ? t.errImage : code === "no_key" ? t.errNoKey : t.errProvider;
+    code === "network" ? t.errNetwork : code === "too_large" ? t.errTooLarge : code === "image" ? t.errImage : code === "no_key" ? t.errNoKey : code === "busy" ? t.busy : t.errProvider;
 
   const explain = useCallback(
     async (img: string, forLang: Lang) => {
+      const id = ++requestId.current;
       setPhase("loading");
       setError("");
       setResult(null);
@@ -91,6 +101,7 @@ export default function ExplainPage() {
       say(t.looking);
       try {
         const r = await callExplain({ image: img, lang: forLang, detail }, () => announce(t.busy));
+        if (id !== requestId.current) return;
         setResult(r);
         setResultLang(forLang);
         setPhase("done");
@@ -98,6 +109,7 @@ export default function ExplainPage() {
         speaker.speak(spoken, forLang, rate);
         requestAnimationFrame(() => resultHeading.current?.focus());
       } catch (e) {
+        if (id !== requestId.current) return;
         const msg = errorText(e instanceof Error ? e.message : "");
         setError(msg);
         setPhase("error");
@@ -109,12 +121,12 @@ export default function ExplainPage() {
     [announce, detail, rate, say, t],
   );
 
-  // Switching language with a page already loaded re-explains it in the new language.
+  // Switching language with a page loaded (or while it was loading) re-explains it in the new language.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- re-run the request for the new language
     if (image && phase === "done" && resultLang !== lang) explain(image, lang);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang]);
+  }, [lang, resultLang, phase]);
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -131,6 +143,7 @@ export default function ExplainPage() {
       return;
     }
     setImage(img);
+    setAsking(false);
     setPreview(`data:image/jpeg;base64,${img}`);
     explain(img, lang);
   };
@@ -139,6 +152,7 @@ export default function ExplainPage() {
     async (q: string) => {
       const text = q.trim();
       if (!text || !image) return;
+      const id = ++requestId.current;
       speaker.stop();
       setAsking(true);
       setAskNote("");
@@ -150,11 +164,13 @@ export default function ExplainPage() {
           { image, lang, detail, question: text, history },
           () => announce(t.busy),
         );
+        if (id !== requestId.current) return;
         const answer = r.answer || r.summary;
         setTurns((ts) => [...ts, { role: "assistant", text: answer }]);
         say(answer);
         requestAnimationFrame(() => answerRef.current?.focus());
       } catch (e) {
+        if (id !== requestId.current) return;
         const msg = errorText(e instanceof Error ? e.message : "");
         setAskNote(msg);
         announce(msg);

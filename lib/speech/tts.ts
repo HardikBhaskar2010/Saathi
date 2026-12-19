@@ -139,7 +139,10 @@ class Speaker {
       this.keep = [u];
       speechSynthesis.speak(u);
     };
-    next();
+    // Android Chrome can drop an utterance queued right after cancel(); give it a beat.
+    setTimeout(() => {
+      if (run === this.run) next();
+    }, 60);
   }
 
   pause() {

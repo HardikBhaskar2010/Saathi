@@ -56,7 +56,8 @@ export function listen(opts: SttOptions): () => void {
               : e.error === "aborted"
                 ? "other"
                 : "other";
-      if (error === "not-allowed" || error === "network") active = false;
+      // only "no-speech" is worth auto-restarting after; anything else (audio-capture, service-not-available…) would loop
+      if (e.error !== "no-speech" && e.error !== "aborted") active = false;
       if (e.error !== "aborted" && !(opts.continuous && error === "no-speech")) opts.onError?.(error);
     };
     rec.onend = () => {
@@ -77,7 +78,9 @@ export function listen(opts: SttOptions): () => void {
   try {
     start();
   } catch {
+    active = false;
     opts.onError?.("other");
+    opts.onStop?.();
   }
   return () => {
     active = false;

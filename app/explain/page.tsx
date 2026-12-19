@@ -20,6 +20,7 @@ async function callExplain(body: object, onBusy: () => void): Promise<ExplainRes
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
+        signal: AbortSignal.timeout(45_000), // slow network: fail with a clear message instead of spinning forever
       });
     } catch {
       throw new Error("network");
@@ -237,7 +238,7 @@ export default function ExplainPage() {
     announce(`${t.speed} ${next}×`);
   };
 
-  const btn = "min-h-14 rounded-xl border-2 border-ink bg-surface px-4 text-lg font-semibold disabled:opacity-50";
+  const btn = "min-h-14 rounded-xl border-2 border-ink bg-surface px-3 text-lg leading-tight font-semibold break-words disabled:opacity-50";
 
   return (
     <main id="main" className="mx-auto max-w-2xl px-5 pt-6 pb-10">
@@ -326,7 +327,11 @@ export default function ExplainPage() {
             </h2>
           </div>
 
-          <div className="sticky top-0 z-10 -mx-5 mt-4 grid grid-cols-3 gap-2 bg-paper px-5 py-3" role="group" aria-label={t.speechControls}>
+          <div
+            className={`${settings.scale === 1 ? "sticky top-0 z-10" : ""} -mx-5 mt-4 flex flex-wrap gap-2 bg-paper px-5 py-3 [&>button]:flex-1 [&>button]:basis-[6rem]`}
+            role="group"
+            aria-label={t.speechControls}
+          >
             <button type="button" className={btn} onClick={() => speaker.toggle()} aria-keyshortcuts="Space">
               {speech === "speaking" ? t.pause : t.resume}
             </button>

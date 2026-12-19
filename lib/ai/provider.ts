@@ -16,7 +16,14 @@ export class ProviderError extends Error {
 
 export async function getExplainer(): Promise<Explainer> {
   if (process.env.MOCK_AI === "1") return (await import("./mock")).mock;
-  const name = process.env.AI_PROVIDER === "groq" ? "groq" : "openrouter";
+  // AI_PROVIDER wins; otherwise use Groq when it is the only key set (the free option).
+  const explicit = process.env.AI_PROVIDER;
+  const name =
+    explicit === "groq" || explicit === "openrouter"
+      ? explicit
+      : process.env.GROQ_API_KEY && !process.env.OPENROUTER_API_KEY
+        ? "groq"
+        : "openrouter";
   return (await import("./openai-compatible")).openAICompatible(name);
 }
 

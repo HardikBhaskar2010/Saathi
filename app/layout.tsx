@@ -15,7 +15,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#14281F",
+  themeColor: "#e3eae5",
+  viewportFit: "cover",
 };
 
 // Apply saved theme / size / language before first paint to avoid a flash.

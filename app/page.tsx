@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/AppProvider";
 import { LanguagePicker, PrivacyNote, SettingsPanel } from "@/components/Controls";
+import { CameraIcon, CaptionsIcon } from "@/components/Icons";
 import { speaker } from "@/lib/speech/tts";
 
 const SEEN = "saathi-welcomed";
@@ -24,85 +25,66 @@ export default function Home() {
   };
 
   return (
-    <main id="main" className="mx-auto max-w-2xl px-5 pt-8 pb-10">
-      <header className="mb-8">
-        <h1 className="text-6xl leading-none font-extrabold tracking-tight">
-          Saathi <span lang="hi" className="font-semibold text-muted">साथी</span>
+    <main id="main" className="mx-auto w-full max-w-4xl px-5 pt-10 pb-14 sm:px-8 sm:pt-14">
+      <header className="mb-10">
+        <h1 className="text-[clamp(3rem,13vw,5.5rem)] leading-[0.95] font-extrabold">
+          Saathi{" "}
+          <span lang="hi" className="font-semibold text-muted">
+            साथी
+          </span>
         </h1>
-        <p className="mt-4 max-w-[34ch] text-xl">{t.tagline}</p>
+        <p className="mt-5 max-w-[30ch] text-xl sm:text-2xl">{t.tagline}</p>
       </header>
 
       {welcome && (
-        <section aria-labelledby="welcome-h" className="mb-8 rounded-2xl border-2 border-ink bg-surface p-5">
+        <section aria-labelledby="welcome-h" className="clay mb-10 p-6 sm:p-8">
           <h2 id="welcome-h" className="text-2xl font-extrabold">
             {t.welcomeTitle}
           </h2>
-          <p className="mt-2 text-lg">{t.welcomeBody}</p>
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => dismiss(true)}
-              className="min-h-16 rounded-xl bg-board text-xl font-extrabold text-board-ink"
-            >
+          <p className="mt-2 max-w-[55ch] text-lg">{t.welcomeBody}</p>
+          <div className="mt-6 grid grid-cols-2 gap-4 sm:max-w-md">
+            <button type="button" onClick={() => dismiss(true)} className="clay-btn clay-board min-h-16 text-xl font-extrabold">
               {t.start}
             </button>
-            <button
-              type="button"
-              onClick={() => dismiss(false)}
-              className="min-h-16 rounded-xl border-2 border-ink text-xl font-semibold"
-            >
+            <button type="button" onClick={() => dismiss(false)} className="clay-btn min-h-16 text-xl font-semibold">
               {t.skip}
             </button>
           </div>
         </section>
       )}
 
-      <nav aria-label="Saathi" className="grid gap-4">
+      <nav aria-label="Saathi" className="grid gap-6 md:grid-cols-[1.35fr_1fr]">
         <Link
           href="/explain"
-          className="group flex min-h-44 flex-col justify-between rounded-3xl bg-accent p-6 text-accent-ink shadow-[0_6px_0_var(--ink)] active:translate-y-1 active:shadow-[0_2px_0_var(--ink)]"
+          className="clay-btn clay-accent flex min-h-56 flex-col justify-between gap-8 rounded-[2.25rem] p-7 sm:p-8"
         >
-          <CameraIcon />
+          <span className="clay flex size-20 items-center justify-center rounded-[1.5rem] bg-[#f7cf73]">
+            <CameraIcon className="size-11" />
+          </span>
           <span>
-            <span className="block text-3xl leading-tight font-extrabold">{t.explainTitle}</span>
-            <span className="mt-1 block text-lg">{t.explainHint}</span>
+            <span className="block text-[clamp(1.75rem,6vw,2.4rem)] leading-tight font-extrabold">{t.explainTitle}</span>
+            <span className="mt-2 block max-w-[32ch] text-lg">{t.explainHint}</span>
           </span>
         </Link>
         <Link
           href="/captions"
-          className="board flex min-h-32 flex-col justify-between rounded-3xl bg-board p-6 text-board-ink"
+          className="clay-btn clay-board flex min-h-44 flex-col justify-between gap-8 rounded-[2.25rem] p-7 sm:p-8"
         >
-          <CaptionIcon />
+          <span className="flex size-16 items-center justify-center rounded-[1.25rem] bg-white/12 shadow-[inset_3px_4px_8px_rgb(255_255_255/0.15),inset_-4px_-6px_10px_rgb(0_0_0/0.25)]">
+            <CaptionsIcon className="size-9" />
+          </span>
           <span>
-            <span className="block text-2xl leading-tight font-extrabold">{t.captionsTitle}</span>
-            <span className="mt-1 block text-lg">{t.captionsHint}</span>
+            <span className="block text-[clamp(1.5rem,5vw,2rem)] leading-tight font-extrabold">{t.captionsTitle}</span>
+            <span className="mt-2 block max-w-[28ch] text-lg">{t.captionsHint}</span>
           </span>
         </Link>
       </nav>
 
-      <div className="mt-8 space-y-6">
+      <div className="mt-12 grid items-start gap-8 lg:grid-cols-2">
         <LanguagePicker />
         <SettingsPanel />
       </div>
       <PrivacyNote />
     </main>
-  );
-}
-
-function CameraIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 48 48" className="size-14" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round">
-      <path d="M6 16h8l4-6h12l4 6h8v24H6z" />
-      <circle cx="24" cy="27" r="7" />
-    </svg>
-  );
-}
-
-function CaptionIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 48 48" className="size-11" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round">
-      <rect x="5" y="9" width="38" height="30" rx="5" />
-      <path d="M12 22h14M30 22h6M12 30h6M22 30h14" />
-    </svg>
   );
 }

@@ -3,6 +3,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/AppProvider";
 import { PageHeader, PrivacyNote } from "@/components/Controls";
+import {
+  CameraIcon,
+  KeyboardIcon,
+  MicIcon,
+  PauseIcon,
+  PlayIcon,
+  RepeatIcon,
+  SendIcon,
+  SpeedIcon,
+  StopIcon,
+  UploadIcon,
+} from "@/components/Icons";
 import { prepareImage } from "@/lib/image";
 import type { ExplainResult, Lang } from "@/lib/schema";
 import { listen, sttSupported } from "@/lib/speech/stt";
@@ -254,26 +266,37 @@ export default function ExplainPage() {
     announce(`${t.speed} ${next}×`);
   };
 
-  const btn = "min-h-14 rounded-xl border-2 border-ink bg-surface px-3 text-lg leading-tight font-semibold break-words disabled:opacity-50";
+  const btn = "clay-btn min-h-14 px-4 text-lg leading-tight font-semibold break-words";
+  const dockFloating = settings.scale === 1;
 
   return (
-    <main id="main" className="mx-auto max-w-2xl px-5 pt-6 pb-10">
+    <main
+      id="main"
+      className={`mx-auto w-full max-w-2xl px-5 pt-8 sm:px-8 sm:pt-12 ${phase === "done" && dockFloating ? "pb-40" : "pb-14"}`}
+    >
       <PageHeader title={t.explainTitle} />
 
       {/* Capture */}
-      <section aria-label={t.takePhoto} className="space-y-3">
-        <p className="text-lg">{t.photoTip}</p>
-        <div className="grid gap-3 sm:grid-cols-2">
+      <section aria-label={t.takePhoto} className="clay p-5 sm:p-7">
+        <p className="max-w-[48ch] text-lg">{t.photoTip}</p>
+        <div className="mt-5 grid gap-4 sm:grid-cols-[1.4fr_1fr]">
           <button
             type="button"
             onClick={() => cameraRef.current?.click()}
             disabled={phase === "loading"}
-            className="min-h-20 rounded-2xl bg-accent px-4 text-2xl font-extrabold text-accent-ink shadow-[0_5px_0_var(--ink)] active:translate-y-1 active:shadow-none disabled:opacity-60"
+            className="clay-btn clay-accent flex min-h-24 items-center justify-center gap-3 px-5 text-2xl font-extrabold"
           >
-            {phase === "done" || phase === "error" ? t.newPhoto : t.takePhoto}
+            <CameraIcon className="size-9 shrink-0" />
+            <span>{phase === "done" || phase === "error" ? t.newPhoto : t.takePhoto}</span>
           </button>
-          <button type="button" onClick={() => uploadRef.current?.click()} disabled={phase === "loading"} className={`${btn} min-h-20 text-xl`}>
-            {t.upload}
+          <button
+            type="button"
+            onClick={() => uploadRef.current?.click()}
+            disabled={phase === "loading"}
+            className={`${btn} flex min-h-24 items-center justify-center gap-3 text-xl`}
+          >
+            <UploadIcon className="size-8 shrink-0" />
+            <span>{t.upload}</span>
           </button>
         </div>
         <input
@@ -304,10 +327,10 @@ export default function ExplainPage() {
       </section>
 
       {lang !== "en" && voiceMatch !== "exact" && (
-        <p className="mt-4 rounded-xl border-2 border-line bg-surface p-3 text-base">
+        <p className="clay-well mt-6 p-4 text-base">
           {voiceMatch === "hindi" ? t.hindiVoice : t.noVoice}{" "}
           <a
-            className="font-semibold underline"
+            className="font-semibold underline underline-offset-4"
             href="https://support.google.com/accessibility/android/answer/6006983"
             target="_blank"
             rel="noreferrer"
@@ -319,13 +342,17 @@ export default function ExplainPage() {
 
       {/* Status */}
       {phase === "loading" && (
-        <div className="mt-8 flex items-center gap-4 rounded-2xl border-2 border-line bg-surface p-5" aria-hidden="true">
-          <span className="size-8 shrink-0 animate-spin rounded-full border-4 border-line border-t-ink" />
+        <div className="clay mt-8 flex items-center gap-5 p-6" aria-hidden="true">
+          <span className="dots flex gap-2 text-board">
+            <span />
+            <span />
+            <span />
+          </span>
           <span className="text-xl font-semibold">{t.looking}</span>
         </div>
       )}
       {phase === "error" && (
-        <p role="alert" className="mt-8 rounded-2xl border-2 border-danger bg-surface p-5 text-xl font-semibold text-danger">
+        <p role="alert" className="clay mt-8 bg-danger-bg p-6 text-xl font-semibold text-danger">
           {error}
         </p>
       )}
@@ -333,155 +360,204 @@ export default function ExplainPage() {
       {/* Result */}
       {phase === "done" && result && (
         <article className="mt-8" lang={resultLang} aria-labelledby="result-h">
-          <div className="flex gap-4">
-            {preview && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={preview} alt="" width={96} height={96} className="hidden size-24 shrink-0 rounded-xl border-2 border-line object-cover sm:block" />
-            )}
-            <h2 id="result-h" ref={resultHeading} tabIndex={-1} className="text-3xl leading-tight font-extrabold">
-              {result.quality.ok ? result.title : t.retake}
-            </h2>
-          </div>
-
-          <div
-            className={`${settings.scale === 1 ? "sticky top-0 z-10" : ""} -mx-5 mt-4 flex flex-wrap gap-2 bg-paper px-5 py-3 [&>button]:flex-1 [&>button]:basis-[6rem]`}
-            role="group"
-            aria-label={t.speechControls}
-          >
-            <button type="button" className={btn} onClick={() => speaker.toggle()} aria-keyshortcuts="Space">
-              {speech === "speaking" ? t.pause : t.resume}
-            </button>
-            <button type="button" className={btn} onClick={() => speaker.repeat()} aria-keyshortcuts="R">
-              {t.repeat}
-            </button>
-            <button type="button" className={btn} onClick={cycleRate}>
-              {t.speed} {rate}×
-            </button>
-          </div>
-
-          {!result.quality.ok ? (
-            <div className="mt-4 rounded-2xl border-2 border-ink bg-surface p-5 text-2xl leading-snug font-semibold">
-              <p>{result.quality.guidance}</p>
-              {result.summary && <p className="mt-3 text-lg font-normal">{result.summary}</p>}
-            </div>
-          ) : (
-            <>
-              <section className="mt-4">
-                <h3 className="text-xl font-extrabold">{t.summary}</h3>
-                <p className="mt-1 text-2xl leading-snug">{result.summary}</p>
-              </section>
-              <section className="mt-6">
-                <h3 className="text-xl font-extrabold">{t.explanation}</h3>
-                <div className="mt-1 max-w-[65ch] space-y-4 text-xl">
-                  {result.explanation
-                    .split(/\n\s*\n/)
-                    .filter(Boolean)
-                    .map((p, i) => (
-                      <p key={i}>{p}</p>
-                    ))}
-                </div>
-              </section>
-              {result.keyTerms.length > 0 && (
-                <section className="mt-6">
-                  <h3 className="text-xl font-extrabold">{t.keyTerms}</h3>
-                  <dl className="mt-2 space-y-2 text-lg">
-                    {result.keyTerms.map((k) => (
-                      <div key={k.term}>
-                        <dt className="inline font-extrabold">{k.term}: </dt>
-                        <dd className="inline">{k.meaning}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </section>
+          <div className="clay p-5 sm:p-7">
+            <div className="flex items-start gap-4">
+              {preview && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={preview}
+                  alt=""
+                  width={80}
+                  height={80}
+                  className="clay-well size-16 shrink-0 object-cover p-1 sm:size-20"
+                />
               )}
-              <p className="mt-6 text-base text-muted">{t.aiWarning}</p>
+              <h2 id="result-h" ref={resultHeading} tabIndex={-1} className="text-[clamp(1.5rem,5vw,2rem)] leading-tight font-extrabold">
+                {result.quality.ok ? result.title : t.retake}
+              </h2>
+            </div>
 
-              {/* Follow-up questions */}
-              <section className="mt-8 rounded-2xl border-2 border-line bg-surface p-5" aria-labelledby="ask-h">
-                <h3 id="ask-h" className="text-2xl font-extrabold">
-                  {t.ask}
-                </h3>
-                {turns.length > 0 && (
-                  <ol className="mt-4 space-y-3">
-                    {turns.map((turn, i) => (
-                      <li
-                        key={i}
-                        ref={i === turns.length - 1 && turn.role === "assistant" ? answerRef : undefined}
-                        tabIndex={-1}
-                        className={turn.role === "assistant" ? "rounded-xl bg-board p-3 text-lg text-board-ink" : "p-1 text-lg"}
-                      >
-                        <span className="font-extrabold">{turn.role === "user" ? t.you : t.saathi}: </span>
-                        {turn.text}
-                      </li>
-                    ))}
-                  </ol>
+            {!result.quality.ok ? (
+              <div className="mt-5">
+                <p className="text-2xl leading-snug font-semibold">{result.quality.guidance}</p>
+                {result.summary && <p className="mt-3 text-lg text-muted">{result.summary}</p>}
+              </div>
+            ) : (
+              <>
+                <section className="mt-6">
+                  <h3 className="text-lg font-extrabold text-muted">{t.summary}</h3>
+                  <p className="mt-1 text-2xl leading-snug">{result.summary}</p>
+                </section>
+                <section className="mt-7">
+                  <h3 className="text-lg font-extrabold text-muted">{t.explanation}</h3>
+                  <div className="mt-2 max-w-[65ch] space-y-4 text-xl">
+                    {result.explanation
+                      .split(/\n\s*\n/)
+                      .filter(Boolean)
+                      .map((p, i) => (
+                        <p key={i}>{p}</p>
+                      ))}
+                  </div>
+                </section>
+                {result.keyTerms.length > 0 && (
+                  <section className="mt-7">
+                    <h3 className="text-lg font-extrabold text-muted">{t.keyTerms}</h3>
+                    <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+                      {result.keyTerms.map((k) => (
+                        <div key={k.term} className="clay-well p-4 text-lg">
+                          <dt className="font-extrabold">{k.term}</dt>
+                          <dd>{k.meaning}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </section>
                 )}
-                <button
-                  ref={askButton}
-                  type="button"
-                  onClick={toggleListen}
-                  disabled={asking}
-                  aria-pressed={listening}
-                  aria-keyshortcuts="Q"
-                  className="mt-4 min-h-20 w-full rounded-2xl bg-board px-4 text-2xl font-extrabold text-board-ink disabled:opacity-60 aria-pressed:bg-accent aria-pressed:text-accent-ink"
-                >
-                  {listening ? t.askStop : t.ask}
+                <p className="mt-7 text-base text-muted">{t.aiWarning}</p>
+              </>
+            )}
+          </div>
+
+          {/* Speech controls: a floating dock within thumb reach at normal text size, inline when text is enlarged. */}
+          <div
+            className={
+              dockFloating
+                ? "fixed inset-x-0 bottom-0 z-20 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]"
+                : "mt-6"
+            }
+          >
+            <div
+              role="group"
+              aria-label={t.speechControls}
+              className={`mx-auto max-w-2xl ${
+                dockFloating
+                  ? "clay grid grid-cols-3 gap-2 p-2 [&>button]:min-h-16 [&>button]:flex-col [&>button]:gap-0.5 [&>button]:px-1 [&>button]:text-base sm:[&>button]:flex-row sm:[&>button]:gap-2 sm:[&>button]:text-lg"
+                  : "flex flex-wrap gap-3 [&>button]:flex-1 [&>button]:basis-[6.5rem]"
+              }`}
+            >
+              <button type="button" className={`${btn} flex items-center justify-center gap-2`} onClick={() => speaker.toggle()} aria-keyshortcuts="Space">
+                {speech === "speaking" ? <PauseIcon className="size-6 shrink-0" /> : <PlayIcon className="size-6 shrink-0" />}
+                <span>{speech === "speaking" ? t.pause : t.resume}</span>
+              </button>
+              <button type="button" className={`${btn} flex items-center justify-center gap-2`} onClick={() => speaker.repeat()} aria-keyshortcuts="R">
+                <RepeatIcon className="size-6 shrink-0" />
+                <span>{t.repeat}</span>
+              </button>
+              <button type="button" className={`${btn} flex items-center justify-center gap-2`} onClick={cycleRate}>
+                <SpeedIcon className="size-6 shrink-0" />
+                <span className="tabular-nums">
+                  {t.speed} {rate}×
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {result.quality.ok && (
+            /* Follow-up questions */
+            <section className="clay mt-8 p-5 sm:p-7" aria-labelledby="ask-h">
+              <h3 id="ask-h" className="text-2xl font-extrabold">
+                {t.ask}
+              </h3>
+              {turns.length > 0 && (
+                <ol className="mt-5 space-y-4">
+                  {turns.map((turn, i) => (
+                    <li
+                      key={i}
+                      ref={i === turns.length - 1 && turn.role === "assistant" ? answerRef : undefined}
+                      tabIndex={-1}
+                      className={
+                        turn.role === "assistant"
+                          ? "clay clay-board mr-4 p-4 text-lg sm:mr-10"
+                          : "clay-well ml-8 p-4 text-lg sm:ml-16"
+                      }
+                    >
+                      <span className="font-extrabold">{turn.role === "user" ? t.you : t.saathi}: </span>
+                      {turn.text}
+                    </li>
+                  ))}
+                </ol>
+              )}
+              <button
+                ref={askButton}
+                type="button"
+                onClick={toggleListen}
+                disabled={asking}
+                aria-pressed={listening}
+                aria-keyshortcuts="Q"
+                className={`clay-btn mt-6 flex min-h-24 w-full items-center justify-center gap-3 px-5 text-2xl font-extrabold ${listening ? "clay-accent listening" : "clay-board"}`}
+              >
+                {listening ? <StopIcon className="size-8 shrink-0" /> : <MicIcon className="size-9 shrink-0" />}
+                <span>{listening ? t.askStop : t.ask}</span>
+              </button>
+              {listening && (
+                <p className="mt-4 text-xl" aria-hidden="true">
+                  {heard || t.listening}
+                </p>
+              )}
+              {asking && (
+                <p className="mt-4 flex items-center gap-3 text-lg font-semibold">
+                  <span className="dots flex gap-1.5 text-board" aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                  </span>
+                  {t.thinking}
+                </p>
+              )}
+              {askNote && <p className="mt-4 text-lg font-semibold text-danger">{askNote}</p>}
+              <form
+                className="mt-6 flex gap-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  ask(question);
+                }}
+              >
+                <label className="sr-only" htmlFor="question">
+                  {t.typeQuestion}
+                </label>
+                <input
+                  id="question"
+                  name="question"
+                  autoComplete="off"
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                  maxLength={500}
+                  placeholder={t.typeQuestion}
+                  className="clay-well min-h-14 min-w-0 flex-1 px-4 text-lg text-ink placeholder:text-muted"
+                />
+                <button type="submit" disabled={asking || !question.trim()} className={`${btn} flex items-center gap-2`}>
+                  <SendIcon className="size-6 shrink-0" />
+                  <span className="max-sm:sr-only">{t.send}</span>
                 </button>
-                {listening && (
-                  <p className="mt-3 text-xl" aria-hidden="true">
-                    {heard || t.listening}
-                  </p>
-                )}
-                {asking && <p className="mt-3 text-lg font-semibold">{t.thinking}</p>}
-                {askNote && <p className="mt-3 text-lg font-semibold text-danger">{askNote}</p>}
-                <form
-                  className="mt-4 flex gap-2"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    ask(question);
-                  }}
-                >
-                  <label className="sr-only" htmlFor="question">
-                    {t.typeQuestion}
-                  </label>
-                  <input
-                    id="question"
-                    name="question"
-                    autoComplete="off"
-                    value={question}
-                    onChange={(e) => setQuestion(e.target.value)}
-                    maxLength={500}
-                    placeholder={t.typeQuestion}
-                    className="min-h-14 min-w-0 flex-1 rounded-xl border-2 border-ink bg-surface px-3 text-lg text-ink placeholder:text-muted"
-                  />
-                  <button type="submit" disabled={asking || !question.trim()} className={btn}>
-                    {t.send}
-                  </button>
-                </form>
-              </section>
-            </>
+              </form>
+            </section>
           )}
         </article>
       )}
 
-      <button type="button" onClick={() => helpRef.current?.showModal()} className="mt-10 min-h-12 font-semibold underline" aria-keyshortcuts="?">
+      <button
+        type="button"
+        onClick={() => helpRef.current?.showModal()}
+        className="mt-10 hidden min-h-12 items-center gap-2 font-semibold underline underline-offset-4 sm:inline-flex"
+        aria-keyshortcuts="?"
+      >
+        <KeyboardIcon className="size-6" />
         {t.shortcuts}
       </button>
       <dialog
         ref={helpRef}
         aria-labelledby="help-h"
-        className="m-auto max-w-md rounded-2xl border-2 border-ink bg-surface p-6 text-ink backdrop:bg-black/60"
+        className="clay m-auto w-[min(28rem,calc(100%-2rem))] p-7 text-ink backdrop:bg-black/50"
       >
         <h2 id="help-h" className="text-2xl font-extrabold">
           {t.shortcuts}
         </h2>
-        <ul className="mt-3 space-y-1 text-lg">
+        <ul className="mt-4 space-y-2 text-lg">
           {t.shortcutsList.map((s) => (
             <li key={s}>{s}</li>
           ))}
         </ul>
         <form method="dialog">
-          <button className={`${btn} mt-5 w-full`} autoFocus>
+          <button className={`${btn} mt-6 w-full`} autoFocus>
             {t.close}
           </button>
         </form>

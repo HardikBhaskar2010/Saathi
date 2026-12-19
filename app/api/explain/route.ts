@@ -50,6 +50,7 @@ export async function POST(request: Request) {
     const status = error instanceof ProviderError ? error.status : 500;
     const code = error instanceof ProviderError ? (status === 429 ? "busy" : error.code) : "provider";
     console.error("explain failed:", error instanceof Error ? error.message : "unknown");
-    return json({ error: code, ...(code === "no_key" && { message: "AI key not configured" }) }, status);
+    return json({ error: code, ...(code === "no_key" && { message: "AI key not configured" }),
+      ...(code === "no_credit" && { message: "AI account has no credit left" }) }, status);
   }
 }

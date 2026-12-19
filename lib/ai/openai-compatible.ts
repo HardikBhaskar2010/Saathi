@@ -76,6 +76,7 @@ export function openAICompatible(name: Name): Explainer {
         }
         if (res.status === 429) throw new ProviderError(429, `${name} rate limited`);
         if (res.status === 401 || res.status === 403) throw new ProviderError(503, `${name} rejected the key`, "no_key");
+        if (res.status === 402) throw new ProviderError(503, `${name} account has no credit`, "no_credit");
         if (!res.ok) {
           // Some models (e.g. on Groq) reject json_schema: fall back to plain JSON mode once.
           if (res.status === 400 && format === "json_schema") {

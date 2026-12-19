@@ -8,7 +8,7 @@ export class ProviderError extends Error {
   constructor(
     public status: 429 | 500 | 503,
     message: string,
-    public code: "busy" | "provider" | "no_key" = "provider",
+    public code: "busy" | "provider" | "no_key" | "no_credit" = "provider",
   ) {
     super(message);
   }

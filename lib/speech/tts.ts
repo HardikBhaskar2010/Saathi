@@ -114,8 +114,11 @@ class Speaker {
     const run = ++this.run;
     speechSynthesis.cancel();
     if (this.index >= this.chunks.length) return this.set("idle");
+    const { voice, match } = pickVoice(this.lang);
+    // Voices are loaded and none fits: don't read Devanagari with an English voice; the UI shows text instead.
+    // (An empty list can just mean voices haven't loaded yet, so we still try then.)
+    if (match === "none" && this.lang !== "en" && voices.length > 0) return this.set("idle");
     this.set("speaking");
-    const { voice } = pickVoice(this.lang);
     const next = () => {
       if (run !== this.run) return;
       if (this.index >= this.chunks.length) {

@@ -13,7 +13,8 @@ export const claude: Explainer = {
     try {
       const response = await client.messages.parse({
         model: MODEL,
-        max_tokens: 4000,
+        // room for adaptive thinking + long Devanagari text pages; it only caps, it does not slow short answers
+        max_tokens: 12000,
         system: systemPrompt(req.lang, req.detail),
         // low effort keeps the answer under the 10 s demo target
         output_config: { effort: "low", format: zodOutputFormat(ExplainResult) },
@@ -27,6 +28,9 @@ export const claude: Explainer = {
           },
         ],
       });
+      if (response.stop_reason === "max_tokens") {
+        throw new ProviderError(500, "truncated: hit max_tokens");
+      }
       if (response.stop_reason === "refusal" || !response.parsed_output) {
         throw new ProviderError(500, `no usable output (${response.stop_reason})`);
       }

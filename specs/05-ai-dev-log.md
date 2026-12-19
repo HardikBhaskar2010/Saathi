@@ -6,7 +6,7 @@ Fill this in as you work. Judges want to see that **you** directed the AI: what 
 | Tool | Used for |
 |---|---|
 | Claude Code (Claude Opus) | Research, spec writing, code generation, debugging |
-| Claude / Gemini API (inside Saathi) | Image understanding and explanations at runtime |
+| Claude API, `claude-sonnet-5-5` (inside Saathi); Gemini as optional fallback | Image understanding and explanations at runtime |
 | Browser Web Speech API | Text-to-speech and speech-to-text (not generative AI) |
 | _add more…_ | |
 
@@ -16,14 +16,17 @@ Fill this in as you work. Judges want to see that **you** directed the AI: what 
 |---|---|---|---|---|---|
 | 19 Dec 11:00 | Team | Claude Code | "Which problem statement should we target?" | Compared all 5 topics against the rubric; recommended TC3 narrowed to diagram explanation | We agreed; chose a study-companion angle for Indian-language students |
 | 19 Dec 11:30 | Team | Claude Code | "Research this topic and write spec files" | Research with citations, product, technical and build specs | Reviewed the stats; flagged old figures (2018 interpreter count, 2002 Braille data) |
-| | | | | | |
+| 19 Dec 12:00 | Dev | Claude Code (Opus 5.5) | M0: "Scaffold Next.js, deploy a public URL first" (BUILD_PROMPT.md) | Next.js 16 + Tailwind 4 + TypeScript app, git repo, GitHub push, Vercel production deploy at https://saathi-swart-eight.vercel.app | Kept the stack lean (Next.js, Tailwind, zod, Anthropic SDK only). The model loaded the `claude-api` skill before writing any LLM code, so the SDK calls come from current docs, not memory |
+| 19 Dec 12:45 | Dev | Claude Code (Opus 5.5) | M1: explain flow: photo → resize → `/api/explain` → strict JSON → chunked speech | Canvas resize to 1600 px JPEG; Claude call using structured outputs (`messages.parse` + zod schema) at low effort for speed; sentence chunker (splits on . ? ! ।) so Chrome does not cut speech off; Pause / Repeat / Speed controls | We chose **tap-to-talk instead of hold-to-talk** (hold is awkward with TalkBack), and **Pause = cancel + resume from the same sentence**, because `speechSynthesis.pause()` is unreliable on Android |
+| 19 Dec 13:00 | Dev | Claude Code (Opus 5.5) | "Build without the API key for now" | `MOCK_AI=1` mode with canned sample answers in all three languages; `/api/explain` returns a clear "AI key not configured" error when no key is set | Lets us build and test the UI and speech before the key arrives. The production URL currently runs with `MOCK_AI=1`; **remove it once `ANTHROPIC_API_KEY` is set in Vercel** |
+| 19 Dec 13:00 | Dev | Claude Code (Opus 5.5) | Visual design | Blackboard-green and turmeric palette (Indian classroom and notebook covers); Mukta font for Latin + Devanagari; huge tap targets; yellow-on-black high-contrast mode | Rejected a generic cream/terracotta look; one bold element (the turmeric "Explain" button), everything else quiet |
 
 ## Prompt-engineering iterations (the strongest evidence for "Use of AI")
 Record each change to the Saathi system prompt: version, what went wrong, and what you changed.
 
 | Version | Problem observed | Change made | Result |
 |---|---|---|---|
-| v1 | | | |
+| v1 | (baseline) | Role "your words are their eyes"; language rule with English exam terms in brackets; quality check first with one body-relative retake instruction; spatial order for diagrams; honesty rule (never invent labels); speech-friendly output (no markdown or emojis); strict JSON via structured outputs | To be measured on the /samples images once the API key is set |
 
 ## Testing log
 | Test | Device / browser | Language | Result | Fix |

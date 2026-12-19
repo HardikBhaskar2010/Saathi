@@ -2,7 +2,7 @@
 
 **Public URL:** https://saathi-swart-eight.vercel.app
 Auto-deploys on every push to `main` of github.com/HardikBhaskar2010/Saathi.
-**Right now it runs `MOCK_AI=1`:** every photo gets a canned heart-diagram "sample answer".
+**Live on real AI since 19 Dec, 5 pm:** Groq `qwen/qwen3.8-27b` (free tier). `MOCK_AI` has been removed from Vercel. To switch back to canned answers (for example if the daily quota runs out during the demo), set `MOCK_AI=1` in Vercel and redeploy.
 
 ## Go live with real AI (OpenRouter or Groq)
 **Free option (in use, tested 19 Dec): Groq.** Free limits for `qwen/qwen3.8-27b`: 100 requests/day and 8000 tokens/min (about 2 photos/min), so **save the daily quota for the demo**. Create a free key at console.groq.com (no card), set `GROQ_API_KEY` (plus `AI_PROVIDER=groq` if an OpenRouter key is also set). On 19 Dec, OpenRouter's free vision models returned 429/503 on every try, and its paid models need credit.

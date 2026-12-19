@@ -33,5 +33,6 @@ export function userText(req: ExplainRequest): string {
   const history = (req.history ?? [])
     .map((t) => `${t.role === "user" ? "Student" : "Saathi"}: ${t.text}`)
     .join("\n");
-  return `${history ? `Our conversation so far:\n${history}\n\n` : ""}My follow-up question about this same image: ${req.question}`;
+  const answerLang = { en: "English", hi: "Hindi (Devanagari)", mr: "Marathi (Devanagari)" }[req.lang];
+  return `${history ? `Our conversation so far:\n${history}\n\n` : ""}My follow-up question about this same image: ${req.question}\n\nWrite the answer in ${answerLang}, even if my question is in another language.`;
 }

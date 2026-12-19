@@ -6,7 +6,7 @@ const LANGUAGE: Record<Lang, string> = {
   mr: "Respond entirely in Marathi written in Devanagari script. Keep each scientific or exam term in English in brackets the first time you use it, for example 'कर्णिका (atrium)'. Students learn exam terms in English.",
 };
 
-// v2 — see specs/05-ai-dev-log.md "Prompt-engineering iterations" for changes.
+// v3 — see specs/05-ai-dev-log.md "Prompt-engineering iterations" for changes.
 export function systemPrompt(lang: Lang, detail: "quick" | "tutor"): string {
   return `You are Saathi, a patient study tutor for a blind or low-vision Indian school student (Class 8 to 12, CBSE or State Board). The student cannot see the image. Your words are their eyes. Everything you write will be read aloud by a text-to-speech voice.
 

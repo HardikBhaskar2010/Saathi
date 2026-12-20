@@ -34,7 +34,8 @@ async function callQuiz<T>(body: object): Promise<T> {
 
 const fill = (s: string, n: number, m: number) => s.replace("{n}", String(n)).replace("{m}", String(m));
 
-export function Quiz({ result, lang, rate }: { result: ExplainResult; lang: Lang; rate: number }) {
+// `startSignal` lets the page start the quiz (voice command or shortcut): each new value acts like pressing "Quiz me".
+export function Quiz({ result, lang, rate, startSignal = 0 }: { result: ExplainResult; lang: Lang; rate: number; startSignal?: number }) {
   const { t, announce } = useApp();
   const [step, setStep] = useState<Step>("off");
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
@@ -45,6 +46,7 @@ export function Quiz({ result, lang, rate }: { result: ExplainResult; lang: Lang
   const [listening, setListening] = useState(false);
   const [heard, setHeard] = useState("");
 
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const questionRef = useRef<HTMLHeadingElement>(null);
   const verdictRef = useRef<HTMLParagraphElement>(null);
   const scoreRef = useRef<HTMLHeadingElement>(null);
@@ -116,6 +118,19 @@ export function Quiz({ result, lang, rate }: { result: ExplainResult; lang: Lang
       if (id === live.current) fail(e, "off");
     }
   };
+
+  // Started from the page: bring the quiz into view and focus its heading (focus then moves to question 1,
+  // as with the button). If a quiz is already running, just take the student back to it.
+  const seenSignal = useRef(startSignal);
+  useEffect(() => {
+    if (startSignal === seenSignal.current) return;
+    seenSignal.current = startSignal;
+    headingRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    headingRef.current?.focus({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- started by the page's voice command or shortcut
+    if (step === "off" || step === "done") start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startSignal]);
 
   const check = async (raw: string) => {
     const text = raw.trim();
@@ -206,7 +221,7 @@ export function Quiz({ result, lang, rate }: { result: ExplainResult; lang: Lang
 
   return (
     <section className="clay mt-8 p-5 sm:p-7" aria-labelledby="quiz-h">
-      <h3 id="quiz-h" className="flex items-center gap-3 text-2xl font-extrabold">
+      <h3 id="quiz-h" ref={headingRef} tabIndex={-1} className="flex scroll-mt-6 items-center gap-3 text-2xl font-extrabold">
         <QuizIcon className="size-8 shrink-0" />
         {t.quizMe}
       </h3>
@@ -214,7 +229,7 @@ export function Quiz({ result, lang, rate }: { result: ExplainResult; lang: Lang
       {step === "off" && (
         <>
           <p className="mt-3 max-w-[48ch] text-lg">{t.quizIntro}</p>
-          <button type="button" onClick={start} className="clay-btn clay-accent mt-5 flex min-h-20 w-full items-center justify-center gap-3 px-5 text-2xl font-extrabold">
+          <button type="button" onClick={start} aria-keyshortcuts="Z" className="clay-btn clay-accent mt-5 flex min-h-20 w-full items-center justify-center gap-3 px-5 text-2xl font-extrabold">
             <QuizIcon className="size-8 shrink-0" />
             <span>{t.quizMe}</span>
           </button>

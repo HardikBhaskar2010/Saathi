@@ -22,6 +22,24 @@ import { listen, sttSupported } from "@/lib/speech/stt";
 import { pickVoice, speaker, type SpeakState } from "@/lib/speech/tts";
 
 type Turn = { role: "user" | "assistant"; text: string };
+
+// "Quiz me" said (or typed) instead of a question opens the quiz, which saves an AI call.
+// Matched in every language, because speech recognition in hi-IN/mr-IN sometimes writes English words in Latin script.
+const QUIZ_PHRASES = ["quiz me", "quiz", "क्विज़", "क्विज", "क्विज़ मी", "मुझसे सवाल पूछो", "मुझसे सवाल पूछिए", "क्विझ", "मला प्रश्न विचारा"];
+const normalise = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\u093C/g, "") // nukta: ज़ and ज are both said "z" by recognisers
+    .replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ") // punctuation, incl. । and ?
+    .replace(/\s+/g, " ")
+    .trim();
+const QUIZ_SET = new Set(QUIZ_PHRASES.map(normalise));
+// Only a short command counts, so a real question such as "what is a quiz about the heart?" still goes to the AI.
+const isQuizCommand = (text: string) => {
+  const n = normalise(text);
+  return QUIZ_SET.has(n) || QUIZ_SET.has(n.replace(/^(please|plz) |( please| plz)$/g, ""));
+};
 type Phase = "idle" | "loading" | "done" | "error";
 const RATES = [0.8, 1, 1.2, 1.4];
 
@@ -82,6 +100,9 @@ export default function ExplainPage() {
   const [voiceMatch, setVoiceMatch] = useState<"exact" | "hindi" | "none">("exact");
   // a fresh quiz for every new explanation (new photo or language)
   const [resultSeq, setResultSeq] = useState(0);
+  // bumping this starts the Quiz component, like pressing its button
+  const [quizSignal, setQuizSignal] = useState(0);
+  const canQuiz = phase === "done" && !!result?.quality.ok && !!result.explanation;
 
   useEffect(() => speaker.subscribe(setSpeech), []);
   useEffect(
@@ -168,6 +189,12 @@ export default function ExplainPage() {
     async (q: string) => {
       const text = q.trim();
       if (!text || !image) return;
+      if (canQuiz && isQuizCommand(text)) {
+        setQuestion("");
+        setAskNote("");
+        setQuizSignal((n) => n + 1);
+        return;
+      }
       const id = ++requestId.current;
       speaker.stop();
       setAsking(true);
@@ -197,7 +224,7 @@ export default function ExplainPage() {
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [announce, detail, image, lang, say, t, turns],
+    [announce, canQuiz, detail, image, lang, say, t, turns],
   );
 
   const toggleListen = useCallback(() => {
@@ -236,7 +263,7 @@ export default function ExplainPage() {
     });
   }, [announce, ask, lang, listening, t]);
 
-  // Keyboard shortcuts: Space pause/resume, R repeat, Q ask, ? help.
+  // Keyboard shortcuts: Space pause/resume, R repeat, Q ask, Z quiz me, ? help.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
@@ -257,11 +284,15 @@ export default function ExplainPage() {
         e.preventDefault();
         askButton.current?.focus();
         toggleListen();
+      } else if ((e.key === "z" || e.key === "Z") && canQuiz) {
+        e.preventDefault();
+        stopListening.current?.();
+        setQuizSignal((n) => n + 1);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [phase, result, toggleListen]);
+  }, [canQuiz, phase, result, toggleListen]);
 
   const cycleRate = () => {
     const next = RATES[(RATES.indexOf(rate) + 1) % RATES.length] ?? 1;
@@ -536,7 +567,7 @@ export default function ExplainPage() {
             </section>
           )}
 
-          {result.quality.ok && result.explanation && <Quiz key={resultSeq} result={result} lang={resultLang} rate={rate} />}
+          {result.quality.ok && result.explanation && <Quiz key={resultSeq} result={result} lang={resultLang} rate={rate} startSignal={quizSignal} />}
         </article>
       )}
 

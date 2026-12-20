@@ -102,3 +102,15 @@ export const KeyboardIcon = ({ className }: P) => (
     <path d="M6.5 10h1M10.5 10h1M14.5 10h1M8 14h8" />
   </svg>
 );
+export const CheckIcon = ({ className }: P) => (
+  <svg {...base(className)}>
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </svg>
+);
+export const QuizIcon = ({ className }: P) => (
+  <svg {...base(className)}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.4" />
+    <path d="M12 17h.01" />
+  </svg>
+);

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/AppProvider";
 import { PageHeader, PrivacyNote } from "@/components/Controls";
+import { Quiz } from "@/components/Quiz";
 import {
   CameraIcon,
   KeyboardIcon,
@@ -79,6 +80,8 @@ export default function ExplainPage() {
   const [askNote, setAskNote] = useState("");
   const [speech, setSpeech] = useState<SpeakState>("idle");
   const [voiceMatch, setVoiceMatch] = useState<"exact" | "hindi" | "none">("exact");
+  // a fresh quiz for every new explanation (new photo or language)
+  const [resultSeq, setResultSeq] = useState(0);
 
   useEffect(() => speaker.subscribe(setSpeech), []);
   useEffect(
@@ -116,6 +119,7 @@ export default function ExplainPage() {
         if (id !== requestId.current) return;
         setResult(r);
         setResultLang(forLang);
+        setResultSeq((n) => n + 1);
         setPhase("done");
         const spoken = r.quality.ok ? `${r.title}. ${r.summary} ${r.explanation}` : `${t.retake}. ${r.quality.guidance}`;
         speaker.speak(spoken, forLang, rate);
@@ -531,6 +535,8 @@ export default function ExplainPage() {
               </form>
             </section>
           )}
+
+          {result.quality.ok && result.explanation && <Quiz key={resultSeq} result={result} lang={resultLang} rate={rate} />}
         </article>
       )}
 

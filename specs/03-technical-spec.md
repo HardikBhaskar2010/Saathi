@@ -6,7 +6,7 @@
 |---|---|---|
 | Framework | **Next.js (App Router) + TypeScript** | One repo for the UI and the server route that hides the API key; one-click Vercel deploy |
 | Styling | **Tailwind CSS** | Fast; easy high-contrast and text-size themes via CSS variables |
-| Vision + explanation | **Multimodal LLM behind one server route**, through one OpenAI-compatible client: `AI_PROVIDER=openrouter` (default; `google/gemini-3.5-flash-lite`) or `groq` (`qwen/qwen3.8-27b`), with the model overridable by `AI_MODEL`. Structured output via `response_format` json_schema, falling back to json_object, then zod validation with one repair retry | The key never reaches the browser. OpenRouter and Groq give a student team cheap or free access, and either one can be swapped in on the day if a key or quota fails. (Changed from Claude on 19 Dec: see the AI log) |
+| Vision + explanation | **Multimodal LLM behind one server route**, through one OpenAI-compatible client and a **provider chain** (20 Dec): Groq `qwen/qwen3.8-27b` (free) first, then OpenRouter `google/gemini-3.5-flash-lite` (paid) on a rate limit with retry-after over 5 s, 5xx, timeout, invalid JSON, no credit or a rejected key. Only providers with a key set take part; `AI_FALLBACK_ORDER` overrides the order; a provider that just failed cools down per server instance. The response carries a `provider` field for debugging (not shown in the UI) and the server logs which provider answered. Structured output via `response_format` json_schema, falling back to json_object, then zod validation with one repair retry | The key never reaches the browser. OpenRouter and Groq give a student team cheap or free access, and either one can be swapped in on the day if a key or quota fails. (Changed from Claude on 19 Dec: see the AI log) |
 | Text-to-speech | **Browser `speechSynthesis`** (free); optional cloud TTS fallback (stretch S5) | Works offline-ish and costs nothing |
 | Speech-to-text | **Browser `webkitSpeechRecognition` / `SpeechRecognition`** (Chrome/Edge/Android Chrome) | Live captions and voice questions for free; supports `en-IN`, `hi-IN`, `mr-IN` |
 | Image prep | Client-side canvas resize to ≤ 1600 px on the long edge, JPEG quality 0.85 | Faster uploads, fewer tokens, under request-size limits |
@@ -125,9 +125,9 @@ The model must return **strict JSON**. Use the provider's structured-output or J
 
 ## 7. Security, privacy and limits
 - Keep API keys only in server env and set them in the Vercel dashboard. **Never commit `.env*`** (it's in `.gitignore`; only `.env.example` is tracked). Server env vars:
-  - `AI_PROVIDER`: `openrouter` (default) or `groq`
-  - `OPENROUTER_API_KEY` or `GROQ_API_KEY`: secret, server only, never `NEXT_PUBLIC_`
-  - `AI_MODEL`: optional model override
+  - `GROQ_API_KEY`, `OPENROUTER_API_KEY`: secret, server only, never `NEXT_PUBLIC_`. Each key set adds that provider to the chain
+  - `AI_FALLBACK_ORDER`: optional, e.g. `openrouter,groq`; `AI_PROVIDER` (older) just puts one provider first
+  - `GROQ_MODEL`, `OPENROUTER_MODEL`: optional model overrides (`AI_MODEL` applies to the first provider only)
   - `APP_URL`: optional; sent to OpenRouter as `HTTP-Referer` (with `X-Title: Saathi`)
   - `MOCK_AI=1`: canned answers for building and demoing without a key
 - Server-side caps: image ≤ 5 MB, history ≤ 6 turns, question ≤ 500 characters, and a simple per-IP rate limit (in-memory token bucket; fine for a demo).

@@ -1,6 +1,6 @@
 // MOCK_AI=1: canned answers so the UI and speech can be built and demoed without an API key.
-import type { Lang } from "../schema";
-import type { Explainer } from "./provider";
+import { mentions } from "../quiz";
+import type { ExplainRequest, ExplainResult, Grade, Lang, QuizGradeRequest, QuizQuestion } from "../schema";
 
 const HEART: Record<Lang, { title: string; summary: string; explanation: string; answer: string }> = {
   en: {
@@ -26,18 +26,45 @@ const HEART: Record<Lang, { title: string; summary: string; explanation: string;
   },
 };
 
-export const mock: Explainer = {
-  async explain(req) {
-    await new Promise((r) => setTimeout(r, 1200)); // feel like a real call
-    const m = HEART[req.lang];
-    return {
-      quality: { ok: true, issue: "none", guidance: "" },
-      contentType: "diagram",
-      title: m.title,
-      summary: m.summary,
-      explanation: req.question ? "" : m.explanation,
-      keyTerms: req.question ? [] : [{ term: "Atrium", meaning: "Upper chamber that receives blood" }, { term: "Ventricle", meaning: "Lower chamber that pumps blood out" }],
-      answer: req.question ? m.answer : "",
-    };
-  },
+export async function mockExplain(req: ExplainRequest): Promise<ExplainResult> {
+  await new Promise((r) => setTimeout(r, 1200)); // feel like a real call
+  const m = HEART[req.lang];
+  return {
+    quality: { ok: true, issue: "none", guidance: "" },
+    contentType: "diagram",
+    title: m.title,
+    summary: m.summary,
+    explanation: req.question ? "" : m.explanation,
+    keyTerms: req.question ? [] : [{ term: "Atrium", meaning: "Upper chamber that receives blood" }, { term: "Ventricle", meaning: "Lower chamber that pumps blood out" }],
+    answer: req.question ? m.answer : "",
+  };
+}
+
+const QUIZ: Record<Lang, QuizQuestion[]> = {
+  en: [
+    { question: "How many chambers does the human heart have?", keyPoints: ["four"], modelAnswer: "The human heart has four chambers." },
+    { question: "Which chamber has the thickest wall?", keyPoints: ["left ventricle"], modelAnswer: "The left ventricle has the thickest wall." },
+    { question: "Why is the wall of the left ventricle so thick?", keyPoints: ["pumps blood", "whole body"], modelAnswer: "Because the left ventricle pumps blood to the whole body." },
+  ],
+  hi: [
+    { question: "मानव हृदय में कितने कक्ष होते हैं?", keyPoints: ["चार"], modelAnswer: "मानव हृदय में चार कक्ष होते हैं।" },
+    { question: "किस कक्ष की दीवार सबसे मोटी होती है?", keyPoints: ["बायाँ निलय"], modelAnswer: "बाएँ निलय (left ventricle) की दीवार सबसे मोटी होती है।" },
+    { question: "बाएँ निलय की दीवार इतनी मोटी क्यों होती है?", keyPoints: ["पूरे शरीर", "रक्त पंप"], modelAnswer: "क्योंकि बायाँ निलय पूरे शरीर में रक्त पंप करता है।" },
+  ],
+  mr: [
+    { question: "मानवी हृदयाला किती कप्पे असतात?", keyPoints: ["चार"], modelAnswer: "मानवी हृदयाला चार कप्पे असतात." },
+    { question: "कोणत्या कप्प्याची भिंत सर्वात जाड असते?", keyPoints: ["डावे निलय"], modelAnswer: "डाव्या निलयाची (left ventricle) भिंत सर्वात जाड असते." },
+    { question: "डाव्या निलयाची भिंत इतकी जाड का असते?", keyPoints: ["संपूर्ण शरीर", "रक्त"], modelAnswer: "कारण डावे निलय संपूर्ण शरीराला रक्त पंप करते." },
+  ],
 };
+
+export async function mockQuiz(lang: Lang): Promise<{ questions: QuizQuestion[] }> {
+  await new Promise((r) => setTimeout(r, 900));
+  return { questions: QUIZ[lang] };
+}
+
+/** Mock grader (local match only): some key points → almost, none → wrong. Correct is caught before this. */
+export function mockGrade(req: QuizGradeRequest): Grade {
+  const hits = req.keyPoints.filter((k) => mentions(req.answer, k)).length;
+  return { verdict: hits ? "almost" : "wrong", feedback: req.modelAnswer };
+}

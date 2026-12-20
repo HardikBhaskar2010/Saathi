@@ -4,6 +4,12 @@
 Auto-deploys on every push to `main` of github.com/HardikBhaskar2010/Saathi.
 **Live on real AI since 19 Dec, 5 pm:** Groq `qwen/qwen3.8-27b` (free tier). `MOCK_AI` has been removed from Vercel. To switch back to canned answers (for example if the daily quota runs out during the demo), set `MOCK_AI=1` in Vercel and redeploy.
 
+## AI fallback chain (since 20 Dec)
+Saathi tries **Groq first (free)**, then **OpenRouter `google/gemini-3.5-flash-lite` (paid, a few paise a photo)** whenever Groq is rate-limited for more than about 5 s, errors, times out or returns bad JSON. So judges opening the link together no longer see "busy" once OpenRouter has credit.
+- **To turn the fallback on:** in Vercel → `saathi` → Settings → Environment Variables (Production), make sure `OPENROUTER_API_KEY` holds a key from an OpenRouter account with credit (about $5 is plenty), keep `GROQ_API_KEY`, then redeploy. Nothing else is required. `AI_PROVIDER=groq` can stay; it simply keeps Groq first.
+- Without OpenRouter credit the chain degrades to Groq alone: OpenRouter's "no credit" reply is skipped for 10 minutes and the student hears "busy" only if Groq is busy too.
+- To check which provider answered: Vercel → Logs, lines starting `[ai]`, or the `provider` field of the `/api/explain` response in the browser's Network tab.
+
 ## Go live with real AI (OpenRouter or Groq)
 **Free option (in use, tested 19 Dec): Groq.** Free limits for `qwen/qwen3.8-27b`: 100 requests/day and 8000 tokens/min (about 2 photos/min), so **save the daily quota for the demo**. Create a free key at console.groq.com (no card), set `GROQ_API_KEY` (plus `AI_PROVIDER=groq` if an OpenRouter key is also set). On 19 Dec, OpenRouter's free vision models returned 429/503 on every try, and its paid models need credit.
 

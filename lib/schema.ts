@@ -35,3 +35,40 @@ export const ExplainResult = z.object({
   answer: z.string(),
 });
 export type ExplainResult = z.infer<typeof ExplainResult>;
+
+// ---------- Quiz me ----------
+// Questions are made from the explanation text already on the phone (no image), so a quiz costs few tokens.
+export const QuizMakeRequest = z.object({
+  action: z.literal("make"),
+  lang: z.enum(LANGS),
+  title: z.string().max(300),
+  summary: z.string().max(2000),
+  explanation: z.string().max(12000),
+  keyTerms: z.array(z.object({ term: z.string().max(200), meaning: z.string().max(500) })).max(12),
+});
+
+export const QuizQuestion = z.object({
+  question: z.string(),
+  keyPoints: z.array(z.string()),
+  modelAnswer: z.string(),
+});
+export type QuizQuestion = z.infer<typeof QuizQuestion>;
+export const Quiz = z.object({ questions: z.array(QuizQuestion) });
+
+export const QuizGradeRequest = z.object({
+  action: z.literal("grade"),
+  lang: z.enum(LANGS),
+  question: z.string().max(500),
+  keyPoints: z.array(z.string().max(200)).max(6),
+  modelAnswer: z.string().max(800),
+  answer: z.string().trim().min(1).max(500),
+});
+export type QuizGradeRequest = z.infer<typeof QuizGradeRequest>;
+
+export const Grade = z.object({
+  verdict: z.enum(["correct", "almost", "wrong"]),
+  feedback: z.string(),
+});
+export type Grade = z.infer<typeof Grade>;
+
+export const QuizRequest = z.discriminatedUnion("action", [QuizMakeRequest, QuizGradeRequest]);
